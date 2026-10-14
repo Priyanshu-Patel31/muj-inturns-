@@ -1,0 +1,104 @@
+"""Configuration: environment-driven settings, one class per environment."""
+import os
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote_plus
+
+from dotenv import load_dotenv
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(ROOT_DIR / ".env")  # does not override variables already set
+
+_WEAK_SECRETS = {"", "change_me", "changeme", "secret"}
+
+
+def _csv(value: str) -> list[str]:
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def build_database_url() -> str:
+    """Build the SQLAlchemy URL. Never log the result: it contains the password."""
+    try:
+        user = os.environ["DB_USER"]
+        password = os.environ["DB_PASSWORD"]
+        host = os.environ["DB_HOST"]
+        port = os.environ["DB_PORT"]
+        name = os.environ["DB_NAME"]
+    except KeyError as exc:
+        raise RuntimeError(f"Missing environment variable: {exc.args[0]}") from None
+    return (
+        f"mysql+pymysql://{quote_plus(user)}:{quote_plus(password)}"
+        f"@{host}:{port}/{name}?charset=utf8mb4"
+    )
+
+
+class Config:
+    APP_ENV = "base"
+    DEBUG = False
+    TESTING = False
+    LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
+    JWT_SECRET = os.environ.get("JWT_SECRET", "")
+    CORS_ORIGINS: list[str] = _csv(os.environ.get("CORS_ORIGINS", ""))
+    # Largest accepted request body. Sized for the resume upload (Phase 11);
+    # Flask rejects bigger bodies with 413 before our code reads them.
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+    # None -> create_app builds the URL from the DB_* variables.
+    DATABASE_URL: str | None = None
+
+
+class DevelopmentConfig(Config):
+    APP_ENV = "development"
+    DEBUG = True
+    CORS_ORIGINS = _csv(os.environ.get("CORS_ORIGINS", "http://localhost:5173"))
+
+
+class TestingConfig(Config):
+    APP_ENV = "testing"
+    TESTING = True
+    LOG_LEVEL = "WARNING"
+    CORS_ORIGINS = ["http://localhost:5173"]
+
+
+class ProductionConfig(Config):
+    APP_ENV = "production"
+
+
+_CONFIGS: dict[str, type[Config]] = {
+    "development": DevelopmentConfig,
+    "testing": TestingConfig,
+    "production": ProductionConfig,
+}
+
+
+def get_config(name: str | None = None) -> type[Config]:
+    """Pick the config class. APP_ENV has no default on purpose (secure by default)."""
+    name = name or os.environ.get("APP_ENV")
+    if not name:
+        raise RuntimeError(
+            "APP_ENV is not set. Set APP_ENV=development in your .env file "
+            "(other values: testing, production)."
+        )
+    try:
+        return _CONFIGS[name]
+    except KeyError:
+        raise RuntimeError(
+            f"Unknown APP_ENV {name!r}. Expected one of: {', '.join(_CONFIGS)}."
+        ) from None
+
+
+def validate_config(cfg: Mapping[str, Any]) -> None:
+    """Refuse to start in production with unsafe settings. Never echoes secret values."""
+    if cfg["APP_ENV"] != "production":
+        return
+    problems = []
+    if cfg["DEBUG"]:
+        problems.append("DEBUG must be off")
+    secret = cfg.get("JWT_SECRET") or ""
+    # HS256 needs a key at least as long as its hash output: 32 bytes (RFC 7518).
+    if len(secret) < 32 or secret.lower() in _WEAK_SECRETS:
+        problems.append("JWT_SECRET must be a random string of at least 32 characters")
+    if "*" in cfg["CORS_ORIGINS"]:
+        problems.append("CORS_ORIGINS must list explicit origins, not '*'")
+    if problems:
+        raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
