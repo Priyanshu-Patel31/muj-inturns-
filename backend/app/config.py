@@ -39,6 +39,7 @@ class Config:
     TESTING = False
     LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
     JWT_SECRET = os.environ.get("JWT_SECRET", "")
+    JWT_EXPIRES_MINUTES = int(os.environ.get("JWT_EXPIRES_MINUTES", "60"))
     CORS_ORIGINS: list[str] = _csv(os.environ.get("CORS_ORIGINS", ""))
     # Largest accepted request body. Sized for the resume upload (Phase 11);
     # Flask rejects bigger bodies with 413 before our code reads them.
@@ -57,7 +58,9 @@ class TestingConfig(Config):
     APP_ENV = "testing"
     TESTING = True
     LOG_LEVEL = "WARNING"
-    CORS_ORIGINS = ["http://localhost:5173"]
+    CORS_ORIGINS = ["http://localhost:5173"]    
+    JWT_SECRET = "test-only-secret-never-use-outside-tests-0123456789"
+    JWT_EXPIRES_MINUTES = 60
 
 
 class ProductionConfig(Config):
@@ -88,17 +91,21 @@ def get_config(name: str | None = None) -> type[Config]:
 
 
 def validate_config(cfg: Mapping[str, Any]) -> None:
-    """Refuse to start in production with unsafe settings. Never echoes secret values."""
-    if cfg["APP_ENV"] != "production":
-        return
+    """Refuse to start with unsafe settings. Never echoes secret values."""
+    env = cfg["APP_ENV"]
     problems = []
-    if cfg["DEBUG"]:
-        problems.append("DEBUG must be off")
-    secret = cfg.get("JWT_SECRET") or ""
-    # HS256 needs a key at least as long as its hash output: 32 bytes (RFC 7518).
-    if len(secret) < 32 or secret.lower() in _WEAK_SECRETS:
-        problems.append("JWT_SECRET must be a random string of at least 32 characters")
-    if "*" in cfg["CORS_ORIGINS"]:
-        problems.append("CORS_ORIGINS must list explicit origins, not '*'")
+    if env != "testing":
+        secret = cfg.get("JWT_SECRET") or ""
+        # HS256 needs a key at least as long as its hash output: 32 bytes (RFC 7518).
+        if len(secret) < 32 or secret.lower() in _WEAK_SECRETS:
+            problems.append(
+                "JWT_SECRET must be a random string of at least 32 characters "
+                '(generate one: python -c "import secrets; print(secrets.token_urlsafe(48))")'
+            )
+    if env == "production":
+        if cfg["DEBUG"]:
+            problems.append("DEBUG must be off")
+        if "*" in cfg["CORS_ORIGINS"]:
+            problems.append("CORS_ORIGINS must list explicit origins, not '*'")
     if problems:
-        raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
+        raise RuntimeError(f"Invalid {env} configuration: " + "; ".join(problems))

@@ -30,6 +30,7 @@ class AppError(Exception):
     status_code = 500
     code = "internal_error"
     default_message = "An unexpected error occurred."
+    headers: dict[str, str] = {}  # extra response headers; never mutate this dict
 
     def __init__(self, message: str | None = None, *, details: Any = None) -> None:
         self.message = message or self.default_message
@@ -47,6 +48,7 @@ class UnauthorizedError(AppError):
     status_code = 401
     code = "unauthorized"
     default_message = "Authentication is required."
+    headers = {"WWW-Authenticate": "Bearer"}
 
 
 class ForbiddenError(AppError):
@@ -83,7 +85,9 @@ def _json_error(status: int, code: str, message: str, details: Any = None) -> Re
 def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(AppError)
     def handle_app_error(exc: AppError) -> Response:
-        return _json_error(exc.status_code, exc.code, exc.message, exc.details)
+        response = _json_error(exc.status_code, exc.code, exc.message, exc.details)
+        response.headers.update(exc.headers)
+        return response
 
     @app.errorhandler(HTTPException)
     def handle_http_error(exc: HTTPException):
