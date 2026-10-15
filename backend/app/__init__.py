@@ -1,11 +1,12 @@
 """Application factory."""
 from typing import Any
 
-from flask import Flask
+from flask import Flask, app
 from flask_cors import CORS
 
 from app import models as _models  # noqa: F401  (registers every table AND mapper)
 from app.auth.routes import bp as auth_bp
+from app.students.routes import bp as students_bp
 from app.common.database import init_db
 from app.common.errors import register_error_handlers
 from app.common.health import bp as health_bp
@@ -36,4 +37,5 @@ def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     register_error_handlers(app)
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(students_bp)
     return app

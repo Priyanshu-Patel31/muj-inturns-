@@ -3,4 +3,4 @@ from app.auth.models import User  # noqa: F401
 from app.companies.models import Company  # noqa: F401
 from app.roles.models import Role, RoleSkill  # noqa: F401
 from app.skills.models import Course, CourseMapping, Skill  # noqa: F401
-from app.students.models import Student, StudentCourse, student_skills  # noqa: F401
+from app.students.models import Certification, Project, Student, StudentCourse, student_skills  # noqa: F401

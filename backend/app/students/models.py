@@ -1,8 +1,9 @@
 """Student profile, transcript and declared skills."""
 from decimal import Decimal
+from datetime import date
 
 from sqlalchemy import (
-    CheckConstraint, Column, ForeignKey, Numeric, SmallInteger, String, Table,
+    CheckConstraint, Column, Date, ForeignKey, Numeric, SmallInteger, String, Table,Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -58,3 +59,30 @@ class StudentCourse(Base):
 
     student: Mapped[Student] = relationship(back_populates="course_links")
     course = relationship("Course")
+class Certification(TimestampMixin, Base):
+    """Self-reported certification. NOT verified by the platform."""
+
+    __tablename__ = "certifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(150))
+    issuer: Mapped[str | None] = mapped_column(String(150))
+    issued_on: Mapped[date | None] = mapped_column(Date)
+    credential_url: Mapped[str | None] = mapped_column(String(255))
+
+
+class Project(TimestampMixin, Base):
+    """Self-reported project. The description is later used as matching evidence."""
+
+    __tablename__ = "projects"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(150))
+    description: Mapped[str] = mapped_column(Text)
+    url: Mapped[str | None] = mapped_column(String(255))
