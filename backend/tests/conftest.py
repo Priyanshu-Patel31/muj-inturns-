@@ -5,6 +5,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy.orm import Session
 from testcontainers.mysql import MySqlContainer
+from sqlalchemy import text
 
 from app import create_app
 from app.config import build_database_url
@@ -59,3 +60,27 @@ def flask_db_app(engine):
     """App connected to the real throwaway MySQL container."""
     url = engine.url.render_as_string(hide_password=False)
     return create_app("testing", DATABASE_URL=url)
+@pytest.fixture
+def api(flask_db_app, engine):
+    """Test client on the real-MySQL app. Deletes all users afterwards (cascades)."""
+    yield flask_db_app.test_client()
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM users"))
+
+
+@pytest.fixture
+def make_account(api):
+    """Factory: register an account and return ready-to-use auth headers."""
+
+    def _make(email="priya@example.com", kind="student"):
+        if kind == "student":
+            url = "/api/auth/register/student"
+            body = {"email": email, "password": "correct-horse-battery", "full_name": "Priya Sharma"}
+        else:
+            url = "/api/auth/register/company"
+            body = {"email": email, "password": "correct-horse-battery", "company_name": "Acme Pvt Ltd"}
+        resp = api.post(url, json=body)
+        assert resp.status_code == 201
+        return {"Authorization": f"Bearer {resp.get_json()['access_token']}"}
+
+    return _make

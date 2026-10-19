@@ -2,23 +2,12 @@
 from datetime import date
 from decimal import Decimal
 from typing import Annotated
-from urllib.parse import urlparse
 
-from pydantic import (
-    AfterValidator,
-    BaseModel,
-    ConfigDict,
-    Field,
-    StringConstraints,
-    field_validator,
-)
+from pydantic import AfterValidator, Field, StringConstraints, field_validator
 
 from app.common.academic import BRANCHES, PROGRAMS
+from app.common.types import StrictModel, Url
 from app.students.models import Certification, Project, Student
-
-
-class _Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")  # unknown fields (user_id, id...) -> 422
 
 
 def _one_of(allowed: tuple[str, ...]):
@@ -30,14 +19,6 @@ def _one_of(allowed: tuple[str, ...]):
     return check
 
 
-def _check_http_url(value: str) -> str:
-    # Only http(s): a stored "javascript:" link would become XSS once rendered as a link.
-    parts = urlparse(value)
-    if parts.scheme not in ("http", "https") or not parts.netloc:
-        raise ValueError("Enter a full http(s) URL.")
-    return value
-
-
 Program = Annotated[str, AfterValidator(_one_of(PROGRAMS))]
 Branch = Annotated[str, AfterValidator(_one_of(BRANCHES))]
 Cgpa = Annotated[Decimal, Field(ge=0, le=10, max_digits=4, decimal_places=2)]
@@ -46,14 +27,9 @@ FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 Location = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
-Url = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, max_length=255),
-    AfterValidator(_check_http_url),
-]
 
 
-class StudentProfileUpdate(_Strict):
+class StudentProfileUpdate(StrictModel):
     """PATCH body: fields that are present are changed, `null` clears, absent = untouched."""
 
     full_name: FullName | None = None
@@ -71,7 +47,7 @@ class StudentProfileUpdate(_Strict):
         return value
 
 
-class CertificationIn(_Strict):
+class CertificationIn(StrictModel):
     """PUT/POST body: the whole item. Omitted optional fields become empty."""
 
     name: Title
@@ -80,7 +56,7 @@ class CertificationIn(_Strict):
     credential_url: Url | None = None
 
 
-class ProjectIn(_Strict):
+class ProjectIn(StrictModel):
     title: Title
     description: Description
     url: Url | None = None
