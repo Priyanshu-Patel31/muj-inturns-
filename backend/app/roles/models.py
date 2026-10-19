@@ -34,6 +34,7 @@ class Role(TimestampMixin, Base):
     skill_links: Mapped[list["RoleSkill"]] = relationship(
         back_populates="role", cascade="all, delete-orphan"
     )
+    company = relationship("Company")
 
 
 class RoleSkill(Base):

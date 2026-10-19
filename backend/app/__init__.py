@@ -7,6 +7,9 @@ from flask_cors import CORS
 from app import models as _models  # noqa: F401  (registers every table AND mapper)
 from app.auth.routes import bp as auth_bp
 from app.companies.routes import bp as companies_bp
+from app.roles.routes import company_bp as company_roles_bp
+from app.roles.routes import student_bp as roles_bp
+from app.skills.routes import bp as skills_bp
 from app.students.routes import bp as students_bp
 from app.common.database import init_db
 from app.common.errors import register_error_handlers
@@ -40,4 +43,7 @@ def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     app.register_blueprint(auth_bp)
     app.register_blueprint(students_bp)
     app.register_blueprint(companies_bp)
+    app.register_blueprint(company_roles_bp)
+    app.register_blueprint(roles_bp)
+    app.register_blueprint(skills_bp)
     return app
