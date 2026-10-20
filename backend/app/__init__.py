@@ -19,6 +19,8 @@ from app.common.request_hooks import register_request_hooks
 from app.config import get_config, validate_config
 from app.courses.routes import bp as courses_bp
 from app.students.skill_routes import bp as student_skills_bp
+from app.matching.engine import MatchConfig
+from app.matching.routes import bp as matching_bp   
 
 def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     """Build a configured Flask app. `overrides` replace config values (used by tests)."""
@@ -27,6 +29,10 @@ def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     app.config.from_object(config_class)
     app.config.update(overrides)
     validate_config(app.config)
+    try:
+        app.extensions["match_config"] = MatchConfig.from_mapping(app.config)
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError(f"Invalid matching configuration: {exc}") from None
 
     configure_logging(app)
     init_db(app)
@@ -49,5 +55,5 @@ def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     app.register_blueprint(skills_bp)
     app.register_blueprint(courses_bp)
     app.register_blueprint(student_skills_bp)
-  
+    app.register_blueprint(matching_bp)
     return app

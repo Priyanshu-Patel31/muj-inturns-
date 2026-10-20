@@ -46,6 +46,14 @@ class Config:
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
     # None -> create_app builds the URL from the DB_* variables.
     DATABASE_URL: str | None = None
+        # --- Matching engine (Phase 9). Validated at startup by MatchConfig. ---
+    MATCH_PRIMARY_METRIC = "cosine"  # "cosine" or "coverage" (the report's Matched/Required)
+    MATCH_CORE_WEIGHT = 2.0
+    MATCH_SECONDARY_WEIGHT = 1.0
+    MATCH_EXTRA_SKILL_WEIGHT = 0.0  # 0 = skills a role does not ask for never lower the score
+    MATCH_TIER1_MIN = 90.0
+    MATCH_TIER2_MIN = 70.0
+    MATCH_SCORING_VERSION = "skills-v1"  # bump when the formula changes
 
 
 class DevelopmentConfig(Config):

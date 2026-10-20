@@ -59,3 +59,8 @@ def list_active_roles(db: Session, page: int, per_page: int) -> list[Role]:
 def count_active_roles(db: Session) -> int:
     stmt = select(func.count()).select_from(Role).where(Role.is_active.is_(True))
     return db.scalar(stmt) or 0
+
+def list_all_active(db: Session) -> list[Role]:
+    """Every active role, fully loaded (company, skill links, skills) in a fixed number of queries."""
+    stmt = select(Role).options(*_DETAIL_LOADING).where(Role.is_active.is_(True)).order_by(Role.id)
+    return list(db.scalars(stmt))
