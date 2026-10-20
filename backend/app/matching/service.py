@@ -27,9 +27,9 @@ class RoleMatch:
     outcome: MatchOutcome
     eligibility: dict
     course_linked: frozenset[int]  # matched skill ids that also have a course source
+    student_skills: frozenset[int]  # every skill id the student has (used by gap planning)
 
-
-def _split_role_skills(role: Role) -> tuple[set[int], set[int]]:
+def split_role_skills(role: Role) -> tuple[set[int], set[int]]:
     core = {link.skill_id for link in role.skill_links if link.is_core}
     secondary = {link.skill_id for link in role.skill_links if not link.is_core}
     return core, secondary
@@ -91,7 +91,7 @@ def score_roles(db: Session, student: Student, roles: list[Role], cfg: MatchConf
     matches: list[RoleMatch] = []
     rows: list[dict] = []
     for role in roles:
-        core, secondary = _split_role_skills(role)
+        core, secondary = split_role_skills(role)
         outcome = score_match(core, secondary, have, cfg)
         status = eligibility(
             min_cgpa=role.min_cgpa,
@@ -99,7 +99,7 @@ def score_roles(db: Session, student: Student, roles: list[Role], cfg: MatchConf
             cgpa=student.cgpa,
             branch=student.branch,
         )
-        matches.append(RoleMatch(role, outcome, status, outcome.matched_ids & course_linked))
+        matches.append(RoleMatch(role, outcome, status, outcome.matched_ids & course_linked, frozenset(have)))
         rows.append(
             {
                 "student_id": student.id,

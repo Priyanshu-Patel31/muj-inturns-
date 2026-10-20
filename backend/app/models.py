@@ -5,3 +5,4 @@ from app.roles.models import Role, RoleSkill  # noqa: F401
 from app.skills.models import Course, CourseMapping, Skill  # noqa: F401
 from app.students.models import Certification, Project, Student, StudentCourse, student_skills  # 
 from app.matching.models import MatchResult  # noqa: F401noqa: F401
+from app.resumes.models import Resume  # noqa: F401

@@ -16,6 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.extensions import Base
+from app.learning.models import LearningResource  # noqa: F401
 
 
 class MatchResult(Base):
