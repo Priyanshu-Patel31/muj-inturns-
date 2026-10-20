@@ -34,3 +34,9 @@ def get_by_names(db: Session, names: list[str]) -> dict[str, Skill]:
         for alias, skill in rows:
             found[alias.lower()] = skill
     return found
+
+def list_terms(db: Session) -> tuple[dict[int, str], list[tuple[int, str]]]:
+    """(skill names by id, every searchable spelling as (skill_id, term)): names plus aliases."""
+    names = {skill_id: name for skill_id, name in db.execute(select(Skill.id, Skill.name))}
+    aliases = [(skill_id, alias) for skill_id, alias in db.execute(select(SkillAlias.skill_id, SkillAlias.alias))]
+    return names, list(names.items()) + aliases

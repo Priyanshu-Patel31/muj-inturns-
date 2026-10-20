@@ -147,3 +147,16 @@ def set_item_skills(
     item.skills = resolve_skills(db, names)
     db.commit()
     return item
+
+MAX_DECLARED_SKILLS = 50  # keep equal to the limit in SkillNamesIn
+
+
+def add_declared_skills(db: Session, student: Student, names: list[str]) -> None:
+    """Add skills to the declared set without touching the others. Idempotent."""
+    merged = {skill.id: skill for skill in student.skills}
+    for skill in resolve_skills(db, names):
+        merged.setdefault(skill.id, skill)
+    if len(merged) > MAX_DECLARED_SKILLS:
+        raise ValidationError(f"You can declare at most {MAX_DECLARED_SKILLS} skills.")
+    student.skills = list(merged.values())
+    db.commit()

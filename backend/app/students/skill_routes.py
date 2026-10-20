@@ -51,6 +51,14 @@ def replace_skills():
     service.set_declared_skills(get_db(), student, data.skills)
     return _skills_response(student)
 
+@bp.post("/skills")
+@student_required
+def add_skills():
+    data = parse_json(SkillNamesIn)
+    student = _current_student()
+    service.add_declared_skills(get_db(), student, data.skills)
+    return _skills_response(student)
+
 
 @bp.get("/courses")
 @student_required
