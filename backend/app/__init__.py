@@ -17,7 +17,8 @@ from app.common.health import bp as health_bp
 from app.common.logs import configure_logging
 from app.common.request_hooks import register_request_hooks
 from app.config import get_config, validate_config
-
+from app.courses.routes import bp as courses_bp
+from app.students.skill_routes import bp as student_skills_bp
 
 def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     """Build a configured Flask app. `overrides` replace config values (used by tests)."""
@@ -46,4 +47,7 @@ def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     app.register_blueprint(company_roles_bp)
     app.register_blueprint(roles_bp)
     app.register_blueprint(skills_bp)
+    app.register_blueprint(courses_bp)
+    app.register_blueprint(student_skills_bp)
+  
     return app

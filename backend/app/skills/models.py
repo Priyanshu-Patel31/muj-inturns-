@@ -40,3 +40,20 @@ class CourseMapping(Base):
 
     course: Mapped[Course] = relationship()
     skill: Mapped[Skill] = relationship()
+
+class SkillAlias(Base):
+    """An alternative spelling that resolves to one dictionary skill ("ML" -> Machine Learning).
+
+    Uniqueness is case-insensitive under MySQL's default collation. An alias must never equal
+    a skill name; the resolver gives names priority and a test checks the seed data.
+    """
+
+    __tablename__ = "skill_aliases"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skill_id: Mapped[int] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), index=True
+    )
+    alias: Mapped[str] = mapped_column(String(80), unique=True)
+
+    skill: Mapped[Skill] = relationship()

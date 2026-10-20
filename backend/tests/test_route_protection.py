@@ -27,4 +27,4 @@ def test_every_non_public_route_requires_authentication(flask_app, client):
             resp = client.open(path, method=method)
             assert resp.status_code == 401, f"{method} {rule.rule} ({rule.endpoint}) is unprotected"
             checked += 1
-    assert checked >= 21  # /auth/me + 10 student routes + 2 company routes
+    assert checked >= 28  # earlier 21 + courses 1 + student skills/courses/evidence 6

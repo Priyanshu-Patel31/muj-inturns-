@@ -6,21 +6,16 @@ from app.companies.models import Company
 from app.roles import repository
 from app.roles.models import Role, RoleSkill
 from app.roles.schemas import RoleIn, RoleSkillIn
-from app.skills import repository as skills_repository
+from app.skills.resolver import resolve_skills
 from app.skills.models import Skill
 
 MAX_ROLES_PER_COMPANY = 100
 
 
 def _resolve_skills(db: Session, skills_in: list[RoleSkillIn]) -> list[tuple[Skill, bool]]:
-    """Turn requested skill names into dictionary rows, or raise 422 naming the unknown ones."""
-    found = skills_repository.get_by_names(db, [skill.name for skill in skills_in])
-    unknown = [skill.name for skill in skills_in if skill.name.lower() not in found]
-    if unknown:
-        raise ValidationError(
-            details=[{"field": "skills", "message": f"Unknown skill: {name}"} for name in unknown]
-        )
-    return [(found[skill.name.lower()], skill.is_core) for skill in skills_in]
+    """Dictionary rows for the requested names (aliases allowed), paired with is_core."""
+    resolved = resolve_skills(db, [skill.name for skill in skills_in])
+    return [(skill, item.is_core) for skill, item in zip(resolved, skills_in)]
 
 
 def create_role(db: Session, company: Company, data: RoleIn) -> Role:

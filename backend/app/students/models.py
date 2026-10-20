@@ -72,6 +72,7 @@ class Certification(TimestampMixin, Base):
     issuer: Mapped[str | None] = mapped_column(String(150))
     issued_on: Mapped[date | None] = mapped_column(Date)
     credential_url: Mapped[str | None] = mapped_column(String(255))
+    skills = relationship("Skill", secondary="certification_skills")
 
 
 class Project(TimestampMixin, Base):
@@ -86,3 +87,19 @@ class Project(TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(150))
     description: Mapped[str] = mapped_column(Text)
     url: Mapped[str | None] = mapped_column(String(255))
+    skills = relationship("Skill", secondary="project_skills")
+
+# Link tables: which dictionary skills a self-reported item claims to demonstrate.
+certification_skills = Table(
+    "certification_skills",
+    Base.metadata,
+    Column("certification_id", ForeignKey("certifications.id", ondelete="CASCADE"), primary_key=True),
+    Column("skill_id", ForeignKey("skills.id", ondelete="RESTRICT"), primary_key=True),
+)
+
+project_skills = Table(
+    "project_skills",
+    Base.metadata,
+    Column("project_id", ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True),
+    Column("skill_id", ForeignKey("skills.id", ondelete="RESTRICT"), primary_key=True),
+)
