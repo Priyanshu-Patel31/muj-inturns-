@@ -38,6 +38,12 @@ class MatchConfig:
     tier1_min: float = 90.0
     tier2_min: float = 70.0
     scoring_version: str = "skills-v1"
+    # Ranking only (Phase 13). These never change the skill score or the tier.
+    weight_skill: float = 0.70
+    weight_text: float = 0.10
+    weight_courses: float = 0.10
+    weight_projects: float = 0.10
+    text_saturation: float = 40.0  # text similarity (percent) that counts as a full text score
 
     def __post_init__(self) -> None:
         problems = []
@@ -49,6 +55,11 @@ class MatchConfig:
             problems.append("extra skill weight must not be negative")
         if not 0 < self.tier2_min < self.tier1_min <= 100:
             problems.append("tier thresholds must satisfy 0 < tier2 < tier1 <= 100")
+        weights = (self.weight_text, self.weight_courses, self.weight_projects)
+        if self.weight_skill <= 0 or min(weights) < 0:
+            problems.append("ranking weights: skill must be greater than 0, the others must not be negative")
+        if not 0 < self.text_saturation <= 100:
+            problems.append("MATCH_TEXT_SATURATION must be greater than 0 and at most 100")
         if not self.scoring_version.strip() or len(self.scoring_version) > 30:
             problems.append("scoring version must be 1-30 characters")
         if problems:
@@ -64,6 +75,11 @@ class MatchConfig:
             tier1_min=float(cfg["MATCH_TIER1_MIN"]),
             tier2_min=float(cfg["MATCH_TIER2_MIN"]),
             scoring_version=str(cfg["MATCH_SCORING_VERSION"]),
+            weight_skill=float(cfg["MATCH_WEIGHT_SKILL"]),
+            weight_text=float(cfg["MATCH_WEIGHT_TEXT"]),
+            weight_courses=float(cfg["MATCH_WEIGHT_COURSES"]),
+            weight_projects=float(cfg["MATCH_WEIGHT_PROJECTS"]),
+            text_saturation=float(cfg["MATCH_TEXT_SATURATION"]),
         )
 
     def fingerprint(self) -> str:

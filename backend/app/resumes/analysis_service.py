@@ -34,7 +34,7 @@ def suggest_skills(db: Session, student: Student) -> dict:
     return {"suggestions": suggestions, "note": NOTE}
 
 
-def _role_text(role: Role) -> str:
+def role_text(role: Role) -> str:
     """What a role 'says': its title, description and required skill names."""
     skills = ", ".join(link.skill.name for link in role.skill_links)
     return f"{role.title}\n{role.description}\n{skills}"
@@ -43,7 +43,7 @@ def _role_text(role: Role) -> str:
 def similar_roles(db: Session, student: Student, page: int, per_page: int) -> tuple[list[dict], int]:
     resume = resume_service.get_resume(db, student)
     roles = roles_repository.list_all_active(db)
-    matches = rank_by_text(resume.extracted_text, {role.id: _role_text(role) for role in roles})
+    matches = rank_by_text(resume.extracted_text, {role.id: role_text(role) for role in roles})
     ordered = sorted(roles, key=lambda role: (-matches[role.id].similarity, -role.id))
     start = (page - 1) * per_page
     items = [

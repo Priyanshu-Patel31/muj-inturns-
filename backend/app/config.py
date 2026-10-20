@@ -53,7 +53,13 @@ class Config:
     MATCH_EXTRA_SKILL_WEIGHT = 0.0  # 0 = skills a role does not ask for never lower the score
     MATCH_TIER1_MIN = 90.0
     MATCH_TIER2_MIN = 70.0
-    MATCH_SCORING_VERSION = "skills-v1"  # bump when the formula changes
+    MATCH_SCORING_VERSION = "skills-v1"  # 
+    # Ranking only (Phase 13): orders roles, never changes the skill score or the tier.
+    MATCH_WEIGHT_SKILL = 0.70
+    MATCH_WEIGHT_TEXT = 0.10
+    MATCH_WEIGHT_COURSES = 0.10
+    MATCH_WEIGHT_PROJECTS = 0.10
+    MATCH_TEXT_SATURATION = 40.0  # text similarity (percent) that counts as a full text scorebump when the formula changes
 
 
 class DevelopmentConfig(Config):
