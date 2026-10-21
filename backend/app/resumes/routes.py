@@ -1,7 +1,7 @@
 """HTTP layer for the student's resume. Always about the CALLER; never an id in the URL."""
-import io
 
-from flask import Blueprint, jsonify, request, send_file
+
+from flask import Blueprint, jsonify, request
 
 from app.auth.decorators import get_current_user, roles_required
 from app.auth.models import UserRole
@@ -10,6 +10,7 @@ from app.common.errors import ValidationError
 from app.resumes import service
 from app.resumes.schemas import resume_to_dict
 from app.students import service as students_service
+from app.resumes.download import file_response
 
 bp = Blueprint("resumes", __name__, url_prefix="/api/students/me/resume")
 student_required = roles_required(UserRole.STUDENT)
@@ -41,18 +42,7 @@ def upload_resume():
 @bp.get("/file")
 @student_required
 def download_resume():
-    resume = service.get_resume_file(get_db(), _current_student())
-    response = send_file(
-        io.BytesIO(resume.content),
-        mimetype=resume.content_type,
-        as_attachment=True,  # the browser saves it; it is never rendered inside our origin
-        download_name=resume.original_filename,
-        max_age=0,
-        etag=False,
-    )
-    response.headers["Cache-Control"] = "no-store"  # personal data: no shared or browser caches
-    return response
-
+    return file_response(service.get_resume_file(get_db(), _current_student()))
 
 @bp.delete("")
 @student_required

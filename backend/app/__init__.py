@@ -24,6 +24,8 @@ from app.matching.routes import bp as matching_bp
 from app.learning.routes import bp as learning_bp    
 from app.resumes.routes import bp as resumes_bp
 from app.resumes.analysis_routes import bp as resume_analysis_bp
+from app.applications.routes import company_bp as company_applications_bp
+from app.applications.routes import student_bp as student_applications_bp
 
 def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     """Build a configured Flask app. `overrides` replace config values (used by tests)."""
@@ -62,4 +64,6 @@ def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
     app.register_blueprint(learning_bp)
     app.register_blueprint(resumes_bp)
     app.register_blueprint(resume_analysis_bp)
+    app.register_blueprint(student_applications_bp)
+    app.register_blueprint(company_applications_bp)
     return app

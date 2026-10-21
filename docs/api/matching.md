@@ -50,3 +50,20 @@ These tiers describe the project's recommendation rules. They do not guarantee a
 ## Implementation Note
 
 The documented behavior is the intended API contract. Verify the actual route handlers, score calculation, pagination, filters, and response schemas before treating the endpoints as tested.
+
+### 7. API summary: Combined ranking
+
+Every `match` object includes a `ranking` object. The ranking score determines recommendation ordering; it does **not** determine the match tier.
+
+| Field | Meaning |
+|---|---|
+| `ranking.score` | Score from 0–100 used to order the recommendation list. Never decides the tier. |
+| `ranking.components.skill` | Skill-based score, from 0–100. |
+| `ranking.components.text` | Resume-to-role text similarity component, from 0–100; `null` when no resume is available. |
+| `ranking.components.courses` | Course-backed skill component, from 0–100. |
+| `ranking.components.projects` | Project- and certification-backed skill component, from 0–100. |
+| `ranking.weights` | Configured weights for `skill`, `text`, `courses`, and `projects`. |
+| `ranking.text_similarity` | Raw TF-IDF text similarity percentage; `null` when no resume is available. |
+| `ranking.top_terms` | Words contributing to the resume-to-role text similarity; an empty array when no resume is available. |
+
+**Important:** The existing `match.score` and `match.tier` remain skill-based. `match.ranking.score` is used to order recommendations and must not replace either field.

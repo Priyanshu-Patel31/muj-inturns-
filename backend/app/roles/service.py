@@ -8,6 +8,7 @@ from app.roles.models import Role, RoleSkill
 from app.roles.schemas import RoleIn, RoleSkillIn
 from app.skills.resolver import resolve_skills
 from app.skills.models import Skill
+from app.applications import repository as applications_repository
 
 MAX_ROLES_PER_COMPANY = 100
 
@@ -54,9 +55,12 @@ def update_role(db: Session, role: Role, data: RoleIn) -> Role:
 
 
 def delete_role(db: Session, role: Role) -> None:
+    if applications_repository.role_has_applications(db, role.id):
+        raise ConflictError(
+            "This role has applications and cannot be deleted. Close it instead (set is_active to false)."
+        )
     db.delete(role)  # role_skills go with it (ORM cascade + database ON DELETE CASCADE)
     db.commit()
-
 
 def list_company_roles(
     db: Session, company: Company, page: int, per_page: int
