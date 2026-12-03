@@ -1,0 +1,121 @@
+# Production-style stack: nginx -> (Flask, Next) -> MySQL.
+# Run:  docker compose --env-file .env.prod -f docker-compose.prod.yml up --build -d
+# Separate project name, so its database volume never mixes with the dev docker-compose.yml.
+name: muj-inturns-prod
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?set DB_NAME in .env.prod}
+      MYSQL_USER: ${DB_USER:?set DB_USER in .env.prod}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.prod}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env.prod}
+    volumes:
+      - db_data:/var/lib/mysql
+    # No "ports:" on purpose: the database is reachable only from the 'data' network.
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    mem_limit: 768m
+
+  # One-shot job: create/upgrade tables, load skills, optionally load DEMO DATA, then exit.
+  migrate:
+    build: ./backend
+    image: muj-inturns-backend:local
+    restart: "no"
+    environment: &backend_env
+      APP_ENV: production
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod (32+ random characters)}
+      JWT_EXPIRES_MINUTES: ${JWT_EXPIRES_MINUTES:-60}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      TRUSTED_PROXY_COUNT: "1"          # exactly one proxy (nginx) sits in front of Flask
+      RATE_LIMIT_LOGIN_IP: ${RATE_LIMIT_LOGIN_IP:-300}
+      RATE_LIMIT_REGISTER: ${RATE_LIMIT_REGISTER:-100}
+      SEED_DEMO: ${SEED_DEMO:-0}
+    command:
+      - sh
+      - -c
+      - |
+        alembic upgrade head &&
+        python scripts/seed_skills.py &&
+        if [ "$$SEED_DEMO" = "1" ]; then python scripts/seed_demo_data.py; fi
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [data]
+    mem_limit: 512m
+
+  backend:
+    image: muj-inturns-backend:local
+    restart: unless-stopped
+    environment: *backend_env
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    networks: [data, edge]
+    # /api/health answers 200 while the process is alive (it does not touch the database).
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import urllib.request
+          urllib.request.urlopen("http://127.0.0.1:5000/api/health", timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 200
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    pids_limit: 200
+
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"          # this laptop only. Use "8080:8080" to share on your network.
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend: { condition: service_healthy }
+      web: { condition: service_healthy }
+    networks: [edge]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 100
+
+networks:
+  data:
+    internal: true                      # no route to the internet; only db, migrate and backend join it
+  edge: {}
+
+volumes:
+  db_data:
