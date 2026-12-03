@@ -1,5 +1,8 @@
 # secrets and local config
 .env
+.env.*
+!.env.example
+!.env.prod.example
 
 # python
 .venv/
@@ -9,10 +12,15 @@ __pycache__/
 
 # node
 node_modules/
+.next/
 dist/
+test-results/
+playwright-report/
 
-# runtime data
+# runtime data and stray files
 backend/uploads/
+*.zip
+*.pdf
 
 # editors / OS
 .idea/

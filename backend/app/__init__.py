@@ -1,7 +1,7 @@
 """Application factory."""
 from typing import Any
 
-from flask import Flask, app
+from flask import Flask
 from flask_cors import CORS
 
 from app import models as _models  # noqa: F401  (registers every table AND mapper)
@@ -15,6 +15,7 @@ from app.common.database import init_db
 from app.common.errors import register_error_handlers
 from app.common.health import bp as health_bp
 from app.common.logs import configure_logging
+from app.common.rate_limit import init_rate_limit
 from app.common.request_hooks import register_request_hooks
 from app.config import get_config, validate_config
 from app.courses.routes import bp as courses_bp
@@ -50,6 +51,7 @@ def create_app(config_name: str | None = None, **overrides: Any) -> Flask:
         max_age=600,
     )
     register_request_hooks(app)
+    init_rate_limit(app)  # sign-in / registration limits; trusted-proxy handling
     register_error_handlers(app)
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)

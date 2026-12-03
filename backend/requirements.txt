@@ -11,3 +11,4 @@ pydantic>=2.12,<3
 scikit-learn>=1.5,<2
 pypdf>=5.0,<7
 defusedxml>=0.7.1,<0.8
+waitress==3.0.2
